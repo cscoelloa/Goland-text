@@ -131,6 +131,12 @@ func readPtr(addr uintptr) uintptr {
 }
 
 // call invokes method number slot of the COM object obj.
+//
+// An address of Go memory passed in args has already been converted to a
+// uintptr by the caller, so the compiler does not keep its target alive or
+// in place during the call. That holds here only because the target is a
+// field of a heap-allocated *checker (the Go heap never moves objects) and
+// the caller keeps that checker alive with runtime.KeepAlive.
 func call(obj uintptr, slot int, args ...uintptr) uintptr {
 	vtbl := readPtr(obj)
 	fn := readPtr(vtbl + uintptr(slot)*unsafe.Sizeof(uintptr(0)))
@@ -139,6 +145,9 @@ func call(obj uintptr, slot int, args ...uintptr) uintptr {
 }
 
 func (c *checker) focusedIsPassword() (password, ok bool) {
+	// COM writes into c.element and c.variant through plain uintptr addresses:
+	// c must stay reachable until every call below has returned.
+	defer runtime.KeepAlive(c)
 	c.element = 0
 	if hr := call(c.automation, slotGetFocusedElement, uintptr(unsafe.Pointer(&c.element))); int32(hr) < 0 || c.element == 0 {
 		return false, false
