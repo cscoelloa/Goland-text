@@ -86,8 +86,8 @@ func (d *Dict) eword(i int) string {
 	return d.raw[d.eblobOff+a : d.eblobOff+b]
 }
 
-// Has reports whether the lowercase word is a valid Spanish word.
-func (d *Dict) Has(lower string) bool {
+// index returns the position of the lowercase word, or -1.
+func (d *Dict) index(lower string) int {
 	lo, hi := 0, d.n
 	for lo < hi {
 		mid := int(uint(lo+hi) >> 1)
@@ -97,7 +97,23 @@ func (d *Dict) Has(lower string) bool {
 			hi = mid
 		}
 	}
-	return lo < d.n && d.word(lo) == lower
+	if lo < d.n && d.word(lo) == lower {
+		return lo
+	}
+	return -1
+}
+
+// Has reports whether the lowercase word is a valid Spanish word.
+func (d *Dict) Has(lower string) bool { return d.index(lower) >= 0 }
+
+// Lookup returns the entry of a valid lowercase word: how common it is and
+// the casing it is normally written in.
+func (d *Dict) Lookup(lower string) (Candidate, bool) {
+	i := d.index(lower)
+	if i < 0 {
+		return Candidate{}, false
+	}
+	return Candidate{Word: lower, Mode: d.mode(i), Freq: d.freq(i)}, true
 }
 
 // IsEnglish reports whether the lowercase word is on the English

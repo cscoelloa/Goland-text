@@ -99,7 +99,9 @@ func Run(d *dict.Dict, cfg *config.Config, ign *config.Ignored, dir string) erro
 	runtime.LockOSThread() // hooks and window must live on this thread
 
 	exe, _ := os.Executable()
-	a := &App{cfg: cfg, eng: engine.New(d, ign), dir: dir, exe: exe, enabled: true,
+	eng := engine.New(d, ign)
+	eng.Capitalize = cfg.CapitalizeSentences
+	a := &App{cfg: cfg, eng: eng, dir: dir, exe: exe, enabled: true,
 		pw: uia.NewWatcher(), pwStale: true}
 
 	cls, _ := syscall.UTF16PtrFromString(ClassName)

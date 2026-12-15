@@ -1,6 +1,10 @@
 package dict
 
-import "testing"
+import (
+	"testing"
+
+	"autocorrector-es/internal/dictfmt"
+)
 
 func load(t testing.TB) *Dict {
 	t.Helper()
@@ -21,6 +25,27 @@ func TestHas(t *testing.T) {
 	for _, w := range []string{"tambien", "informacion", "holaa", "xqz", "kasa"} {
 		if d.Has(w) {
 			t.Errorf("Has(%q) = true, want false", w)
+		}
+	}
+}
+
+func TestLookup(t *testing.T) {
+	d := load(t)
+	if c, ok := d.Lookup("hola"); !ok || c.Word != "hola" || c.Freq == 0 {
+		t.Errorf("Lookup(hola) = %+v, %v", c, ok)
+	}
+	if c, ok := d.Lookup("kevin"); !ok || c.Mode != dictfmt.ModeTitle {
+		t.Errorf("Lookup(kevin) = %+v, %v; want a Title-case name", c, ok)
+	}
+	// "sería" is more common than "seria"; the engine relies on comparing them
+	a, _ := d.Lookup("sería")
+	b, _ := d.Lookup("seria")
+	if a.Freq <= b.Freq {
+		t.Errorf("freq(sería)=%d should beat freq(seria)=%d", a.Freq, b.Freq)
+	}
+	for _, w := range []string{"holaa", "xqz", "Hola"} {
+		if _, ok := d.Lookup(w); ok {
+			t.Errorf("Lookup(%q) found a word", w)
 		}
 	}
 }

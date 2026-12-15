@@ -37,20 +37,40 @@ diccionario (~690 000 formas: conjugaciones, plurales, regionalismos de 20
 países) y hay una corrección clara:
 
 1. **Tildes y ñ faltantes**: `tambien`, `espanol`, `pais`, `mexico → México`.
+   En palabras de 3 letras solo las más comunes (`dia`, `asi`, `ahi`, `mia`);
+   `max`, `min`, `pag`, `num` o `uni` se quedan como están.
 2. **Un error de tecleo**: letra de más, de menos, cambiada o letras
    intercambiadas (`holaa`, `hoal`, `komo`, `hablr → hablar`). Solo si la
-   candidata es una palabra común y gana con claridad a las demás.
+   candidata es una palabra común y gana con claridad a las demás. En palabras
+   de 3 letras solo se arregla si la candidata es de las más comunes, empieza
+   igual, tiene 3 letras y lo escrito lleva una vocal (`qre → que`); `cdn`,
+   `ptr`, `cmd` o `src` no se tocan.
 3. **Letras omitidas** (hasta dos, en palabras de 5+ letras): `tambn → también`,
    `infrmcion → información`, `prgrma → programa`. Lo escrito debe estar dentro
    de la candidata, en orden y empezando igual, y la candidata debe ser común.
+4. **Mayúscula de más** (un Shift que se pegó): `serIa → sería`,
+   `tamBien → también`, `TEngo → Tengo`. Es una sola mayúscula en medio de la
+   palabra, o dos al principio, y solo se arregla si el resultado es una palabra
+   válida o corregible. `iPhone`, `WhatsApp`, `macOS`, `getValue` o las SIGLAS
+   no se tocan.
+5. **Mayúscula al empezar una oración**: después de `.`, `?`, `!` (con comillas
+   o paréntesis de cierre detrás, si los hay) o de Enter, la primera palabra se
+   escribe con mayúscula si está en el diccionario: `hola. como estas →
+   hola. Como estas`. No se aplica tras `...` o `…`, tras abreviaturas
+   (`etc.`, `Sr.`, `p.ej.`) o iniciales (`J.`), ni en terminales. Tampoco a la
+   primera palabra que escribes después de un clic, una flecha, un atajo o un
+   cambio de ventana: ahí el programa no sabe si estás al principio de una
+   oración. Retroceso no la deshace (sigue borrando el espacio). Se apaga con
+   `"capitalize_sentences": false`.
 
 No toca: palabras ya válidas (no corrige `esta` → `está`, eso requiere
 contexto), SIGLAS, `camelCase`, tokens con números, rutas, `archivo.txt`,
 `@usuario`, palabras que empiezan con mayúscula a mitad de frase (nombres
 propios), inglés y términos técnicos frecuentes (`status`, `commit`,
-`whatsapp`…), ni palabras de menos de 3 letras. En **terminales** es más
-estricto: ignora el primer token de cada línea (el comando) y los errores de
-tecleo en palabras de menos de 5 letras.
+`whatsapp`…), ni corrige palabras de menos de 3 letras (solo les pone la
+mayúscula inicial de oración). En **terminales** es más estricto: ignora el
+primer token de cada línea (el comando), no pone mayúsculas y no corrige
+errores de tecleo en palabras de menos de 5 letras.
 
 ## Cómo funciona
 
@@ -80,7 +100,9 @@ tecleo en palabras de menos de 5 letras.
    (`¿`), palabra y signos finales (`?`), y pasa por los filtros: no corregir si
    es válida, SIGLA, `camelCase`, tiene números o símbolos, es un nombre propio
    a mitad de frase, está en la lista de inglés/términos técnicos o en tu
-   `ignore.txt`.
+   `ignore.txt`. Antes de esto, una mayúscula suelta (`serIa`) se baja a
+   minúscula, y si el motor vio terminar una oración la palabra se escribirá
+   con mayúscula inicial.
 5. **Buscar la corrección** (`internal/dict`). El diccionario son ~690 000
    palabras ordenadas (búsqueda binaria) más un índice «plegado» sin tildes.
    Tres pasos, del más al menos seguro:
@@ -154,13 +176,15 @@ netsh advfirewall firewall add rule name="AutocorrectorES sin red" dir=out actio
 {
   "exclude_processes": ["keepassxc.exe", "1password.exe", "mstsc.exe"],
   "correct_in_terminals": true,
+  "capitalize_sentences": true,
   "sensitive_title_words": ["contraseña", "password", "iniciar sesión", "login"]
 }
 ```
 
 `exclude_processes`: programas donde nunca se corrige (añade tu editor de
-código, por ejemplo `code.exe`, si te estorba el autocompletado). Reinicia el
-programa tras editarlo.
+código, por ejemplo `code.exe`, si te estorba el autocompletado).
+`capitalize_sentences`: pon `false` si no quieres la mayúscula al empezar una
+oración. Reinicia el programa tras editar el archivo.
 
 ## Limitaciones conocidas
 
@@ -173,6 +197,10 @@ programa tras editarlo.
   este activa su accesibilidad) quedan cubiertas solo por el título de la
   ventana y por la regla de «sin respuesta, no se corrige». Si dudas de alguna
   aplicación, añádela a `exclude_processes`.
+- **Mayúscula de oración en editores con terminal integrada** (VS Code,
+  GoLand…): solo se detectan como terminal las ventanas de consola, no las de
+  un IDE. Si escribes comandos ahí, `alias` al inicio de línea pasaría a
+  `Alias`. Añade el editor a `exclude_processes` o apaga `capitalize_sentences`.
 - **Autocompletado de editores/IDE**: si aceptas una sugerencia con Enter
   mientras escribes un identificador, el programa verá una palabra a medias.
 - **Antivirus**: cualquier programa con un hook global de teclado (aunque sea

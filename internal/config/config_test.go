@@ -25,6 +25,23 @@ func TestLoadOldConfigGetsNewDefaults(t *testing.T) {
 	if !slices.Contains(c.SensitiveTitleWords, "iniciar sesión") {
 		t.Errorf("new setting missing its default: %v", c.SensitiveTitleWords)
 	}
+	if !c.CapitalizeSentences {
+		t.Error("capitalize_sentences should default to on")
+	}
+}
+
+func TestCapitalizeSentencesCanBeTurnedOff(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"capitalize_sentences": false}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.CapitalizeSentences {
+		t.Error("capitalize_sentences=false was not honored")
+	}
 }
 
 func TestIgnoredPersists(t *testing.T) {

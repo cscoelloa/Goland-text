@@ -19,6 +19,9 @@ type Config struct {
 	ExcludeProcesses []string `json:"exclude_processes"`
 	// CorrectInTerminals enables correction in console windows (stricter rules apply).
 	CorrectInTerminals bool `json:"correct_in_terminals"`
+	// CapitalizeSentences puts a capital letter on the first word of a sentence
+	// (after ". ", "? ", "! " or Enter) when the word is a known one.
+	CapitalizeSentences bool `json:"capitalize_sentences"`
 	// SensitiveTitleWords: nothing is corrected while the window title contains
 	// one of these (case-insensitive). Backup for apps that do not report
 	// their password fields; browsers show the page title, e.g. "Iniciar sesión".
@@ -35,7 +38,8 @@ func defaults() *Config {
 			"keepass.exe", "keepassxc.exe", "1password.exe", "bitwarden.exe",
 			"lastpass.exe", "dashlane.exe", "mstsc.exe", "vmconnect.exe",
 		},
-		CorrectInTerminals: true,
+		CorrectInTerminals:  true,
+		CapitalizeSentences: true,
 	}
 }
 
